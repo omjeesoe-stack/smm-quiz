@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGDM SMM Analytics Quiz</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --primary: #2d3748;
+      --primary-hover: #1a202c;
+      --teal: #2f6f62;
+      --amber: #b7521e;
+      --text: #1a202c;
+      --muted: #64748b;
+      --border: #cbd5e0;
+      --soft: #edf2f7;
+      --ok-bg: #e6f4ea;
+      --ok-fg: #1b5e20;
+      --err-bg: #fdecea;
+      --err-fg: #8b2635;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.48;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(26,32,44,0.05);
+    }
+    h1 { font-size: 1.28rem; margin: 0 0 6px; color: var(--primary); }
+    h2 { font-size: 1.06rem; margin: 0 0 12px; color: var(--text); font-weight: 600; line-height: 1.42; }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+    label.field { display: block; font-size: 0.9rem; font-weight: 600; margin: 12px 0 4px; }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 12px; font-size: 1rem;
+      border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text);
+    }
+    input:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+    button {
+      display: inline-block; width: 100%; padding: 13px 16px;
+      font-size: 0.98rem; font-weight: 600; border: none; border-radius: 9px;
+      cursor: pointer; background: var(--primary); color: #fff; margin-top: 12px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: var(--soft); color: var(--primary); border: 1px solid var(--border); }
+    button.teal { background: var(--teal); }
+    button.amber { background: var(--amber); }
+    button.btn-sm { width: auto; padding: 7px 12px; font-size: 0.82rem; margin: 0; }
+    button.danger { background: #fbe9e7; color: #8b2635; border: 1px solid #f5c6cb; }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 0.85rem; color: var(--muted);
+    }
+    .timer {
+      font-weight: 700; color: var(--primary); background: var(--soft);
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    .timer.warn { color: #8b2635; background: #fdecea; border-color: #f5c6cb; }
+    .progress-bar {
+      width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px;
+      overflow: hidden; margin: 10px 0 12px;
+    }
+    .progress-fill { height: 100%; background: var(--teal); width: 0%; transition: width 0.2s; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .badge {
+      display: inline-block; font-size: 0.72rem; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; background: var(--soft); color: var(--primary);
+    }
+    .opt {
+      display: flex; align-items: flex-start; gap: 10px;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 12px; margin: 9px 0; cursor: pointer; background: #fff;
+      font-size: 0.96rem; min-height: 48px;
+    }
+    .opt.selected { border-color: var(--teal); background: #e6f4f1; }
+    .opt input { margin-top: 3px; accent-color: var(--teal); flex-shrink: 0; width: 18px; height: 18px; }
+    .nav-row { display: flex; gap: 10px; margin-top: 6px; }
+    .nav-row button { margin-top: 8px; }
+    .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .dot {
+      width: 31px; height: 31px; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.8rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      padding: 0; margin: 0;
+    }
+    .dot.answered { background: #d4edda; border-color: #2e7d32; color: #1b5e20; }
+    .dot.current { border: 2px solid var(--primary); }
+    .msg { padding: 11px 13px; border-radius: 8px; font-size: 0.9rem; margin-top: 12px; }
+    .msg.err { background: var(--err-bg); color: var(--err-fg); border: 1px solid #f5c6cb; }
+    .msg.ok { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #c3e6cb; }
+    .msg.info { background: var(--soft); color: var(--primary); border: 1px solid var(--border); }
+    .hidden { display: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+    @media (min-width: 600px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    .kpi {
+      background: var(--soft); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; text-align: center;
+    }
+    .kpi .val { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin: 14px 0 12px; }
+    .tab-btn {
+      width: auto; margin: 0; padding: 7px 14px; font-size: 0.85rem;
+      background: var(--soft); color: var(--primary); border: 1px solid var(--border);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tbl-wrap { overflow-x: auto; max-height: 460px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { background: var(--soft); color: var(--primary); font-weight: 700; position: sticky; top: 0; }
+    .bar-row { margin: 9px 0; }
+    .bar-hdr { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 3px; }
+    .bar-track { width: 100%; height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+    .bar-fill.low { background: var(--amber); }
+    .small-note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="view-config-err" class="card hidden">
+      <h1>Setup Incomplete</h1>
+      <div class="msg err">
+        Please edit <strong>config.js</strong> and insert your Supabase <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> before hosting.
+      </div>
+    </div>
+
+    <div id="view-login" class="card hidden">
+      <h1>PGDM SMM Analytics Concept Quiz</h1>
+      <p class="sub">20 randomized conceptual questions from your Social Media Marketing Analytics lab. You have 10 minutes once you start. No laptop, Excel file, or calculator required.</p>
+      <label class="field" for="inp-name">Full Name</label>
+      <input id="inp-name" type="text" placeholder="Enter your full name" autocomplete="name" />
+      <label class="field" for="inp-roll">Roll Number</label>
+      <input id="inp-roll" type="text" placeholder="e.g., JL25PG001" autocomplete="off" />
+      <button id="btn-start" onclick="handleStart()">Start / Resume Quiz</button>
+      <div id="login-err" class="msg err hidden"></div>
+      <p class="small-note">If your screen refreshes accidentally, re-enter the same Roll Number to resume your exact 20 questions.</p>
+    </div>
+
+    <div id="view-quiz" class="card hidden">
+      <div class="top-bar">
+        <span id="student-tag"></span>
+        <span>
+          <span id="answered-tag" style="margin-right:8px;">0 / 20</span>
+          <span id="timer-badge" class="timer hidden">--:--</span>
+        </span>
+      </div>
+      <div class="progress-bar"><div id="prog-fill" class="progress-fill"></div></div>
+      <div id="q-meta" class="badges"></div>
+      <h2 id="q-text"></h2>
+      <div id="q-options"></div>
+      <div class="nav-row">
+        <button class="secondary" id="btn-prev" onclick="moveQ(-1)">Previous</button>
+        <button id="btn-next" onclick="moveQ(1)">Next</button>
+      </div>
+      <button class="amber" id="btn-submit" onclick="handleSubmit(false)">Submit Final Quiz</button>
+      <div id="quiz-err" class="msg err hidden"></div>
+      <div class="dots" id="q-dots"></div>
+    </div>
+
+    <div id="view-done" class="card hidden">
+      <h1>Quiz Submitted</h1>
+      <div id="done-msg" class="msg ok"></div>
+      <p class="small-note">You may close this page now. Results are available privately to your instructor.</p>
+    </div>
+
+    <div id="view-admin-login" class="card hidden">
+      <h1>Faculty Results Dashboard</h1>
+      <p class="sub">Enter your private passkey (verified on Supabase, never stored on GitHub).</p>
+      <label class="field" for="inp-pass">Faculty Passkey</label>
+      <input id="inp-pass" type="password" placeholder="Enter passkey" onkeydown="if(event.key==='Enter')loadAdmin()" />
+      <button id="btn-admin-go" onclick="loadAdmin()">Open Live Dashboard</button>
+      <div id="admin-err" class="msg err hidden"></div>
+    </div>
+
+    <div id="view-admin-data" class="card hidden">
+      <div class="top-bar">
+        <h1 style="margin:0;">Live Class Dashboard</h1>
+        <span id="admin-status-pill" class="badge"></span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="val" id="k-sub">0</div><div class="lbl">Submitted</div></div>
+        <div class="kpi"><div class="val" id="k-prog">0</div><div class="lbl">In Progress</div></div>
+        <div class="kpi"><div class="val" id="k-avg">0</div><div class="lbl">Mean Score</div></div>
+        <div class="kpi"><div class="val" id="k-med">0</div><div class="lbl">Median Score</div></div>
+        <div class="kpi"><div class="val" id="k-hl">0 / 0</div><div class="lbl">High / Low</div></div>
+        <div class="kpi"><div class="val" id="k-dur">0m</div><div class="lbl">Avg Duration</div></div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn-sm" onclick="loadAdmin()">Refresh</button>
+        <button class="btn-sm teal" onclick="exportCSV()">Download CSV</button>
+        <button class="btn-sm secondary" onclick="copyStudentLink()">Copy Student Link</button>
+        <button class="btn-sm secondary" id="btn-toggle-open" onclick="toggleSetting('open')">Close Quiz</button>
+        <button class="btn-sm secondary" id="btn-toggle-score" onclick="toggleSetting('score')">Show Scores</button>
+      </div>
+      <div id="admin-notice" class="msg info hidden"></div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tb-students" onclick="switchAdminTab('students')">Student Scores</button>
+        <button class="tab-btn" id="tb-cats" onclick="switchAdminTab('cats')">Category Accuracy</button>
+        <button class="tab-btn" id="tb-qs" onclick="switchAdminTab('qs')">Hardest Questions</button>
+      </div>
+
+      <div id="panel-students">
+        <input id="inp-search" type="text" placeholder="Filter by Name or Roll No..." oninput="renderAdminStudents()" style="margin-bottom:10px; padding:9px 11px; font-size:0.9rem;" />
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Name</th><th>Roll No</th><th>Status</th><th>Score</th><th>%</th><th>Time</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panel-cats" class="hidden">
+        <p class="small-note" style="margin-top:0;">Sorted lowest accuracy first to highlight topics for classroom debrief.</p>
+        <div id="cat-bars"></div>
+      </div>
+
+      <div id="panel-qs" class="hidden">
+        <p class="small-note" style="margin-top:0;">All served questions sorted lowest accuracy first.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Q_ID</th><th>Topic</th><th>Question</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody id="qstats-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const CFG = window.QUIZ_CONFIG || {};
+    const SUPABASE_URL = (CFG.SUPABASE_URL || "").replace(/\/+$/, "");
+    const SUPABASE_KEY = CFG.SUPABASE_ANON_KEY || "";
+    const IS_ADMIN = new URLSearchParams(window.location.search).get("mode") === "admin";
+
+    let state = {
+      attemptId: null, name: "", rollNo: "", questions: [], answers: {},
+      idx: 0, startedMs: null, durationMin: 0, timerHandle: null,
+      passkey: "", adminData: null, autoSubmitted: false
+    };
+
+    function isConfigured() {
+      return SUPABASE_URL.startsWith("https://") &&
+             !SUPABASE_URL.includes("YOUR_PROJECT_REF") &&
+             SUPABASE_KEY.length > 20 &&
+             !SUPABASE_KEY.includes("YOUR_SUPABASE_ANON");
+    }
+
+    function showView(id) {
+      ["view-config-err", "view-login", "view-quiz", "view-done", "view-admin-login", "view-admin-data"].forEach(function(v) {
+        document.getElementById(v).classList.toggle("hidden", v !== id);
+      });
+    }
+
+    function setMsg(id, text) {
+      const el = document.getElementById(id);
+      el.textContent = text || "";
+      el.classList.toggle("hidden", !text);
+    }
+
+    async function rpc(fnName, body) {
+      const resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fnName, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY
+        },
+        body: JSON.stringify(body || {})
+      });
+      if (!resp.ok) {
+        let detail = "Server error (" + resp.status + ").";
+        try {
+          const errJson = await resp.json();
+          if (errJson && errJson.message) detail = errJson.message;
+        } catch (ignore) {}
+        throw new Error(detail);
+      }
+      return await resp.json();
+    }
+
+    function saveDraftAnswers() {
+      if (!state.rollNo) return;
+      try { localStorage.setItem("smm_quiz_v3_" + state.rollNo, JSON.stringify(state.answers)); } catch (ignore) {}
+    }
+
+    function loadDraftAnswers(rollNo) {
+      try {
+        const raw = localStorage.getItem("smm_quiz_v3_" + rollNo);
+        return raw ? JSON.parse(raw) : {};
+      } catch (ignore) { return {}; }
+    }
+
+    function clearDraftAnswers(rollNo) {
+      try { localStorage.removeItem("smm_quiz_v3_" + rollNo); } catch (ignore) {}
+    }
+
+    function formatDur(sec) {
+      if (sec === null || sec === undefined || isNaN(sec)) return "-";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + "m " + String(s).padStart(2, "0") + "s";
+    }
+
+    function startTimer() {
+      if (state.timerHandle) clearInterval(state.timerHandle);
+      const badge = document.getElementById("timer-badge");
+      if (!state.durationMin || state.durationMin <= 0 || !state.startedMs) {
+        badge.classList.add("hidden");
+        return;
+      }
+      badge.classList.remove("hidden");
+      const endMs = state.startedMs + state.durationMin * 60 * 1000;
+      const tick = function() {
+        const remSec = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
+        const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+        const ss = String(remSec % 60).padStart(2, "0");
+        badge.textContent = mm + ":" + ss;
+        badge.classList.toggle("warn", remSec <= 120);
+        if (remSec === 0 && !state.autoSubmitted) {
+          state.autoSubmitted = true;
+          clearInterval(state.timerHandle);
+          handleSubmit(true);
+        }
+      };
+      tick();
+      state.timerHandle = setInterval(tick, 1000);
+    }
+
+    window.addEventListener("load", function() {
+      if (!isConfigured()) { showView("view-config-err"); return; }
+      showView(IS_ADMIN ? "view-admin-login" : "view-login");
+    });
+
+    async function handleStart() {
+      const name = document.getElementById("inp-name").value.trim();
+      const rollNo = document.getElementById("inp-roll").value.trim().toUpperCase();
+      setMsg("login-err", "");
+      const btn = document.getElementById("btn-start");
+      btn.disabled = true; btn.textContent = "Loading questions...";
+      try {
+        const res = await rpc("start_smm_quiz", { p_name: name, p_roll_no: rollNo });
+        if (!res || !res.ok) {
+          setMsg("login-err", (res && res.error) ? res.error : "Unable to start quiz.");
+          return;
+        }
+        state.attemptId = res.attempt_id;
+        state.name = res.name;
+        state.rollNo = res.roll_no;
+        state.questions = res.questions || [];
+        state.answers = loadDraftAnswers(res.roll_no);
+        state.idx = 0;
+        state.startedMs = Date.parse(res.started_at) || Date.now();
+        state.durationMin = Number(res.duration_minutes || 0);
+        state.autoSubmitted = false;
+        document.getElementById("student-tag").textContent = state.name + " (" + state.rollNo + ")";
+        renderQuestion();
+        showView("view-quiz");
+        startTimer();
+      } catch (err) {
+        setMsg("login-err", err.message || "Network error. Please retry.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Start / Resume Quiz";
+      }
+    }
+
+    function renderDots() {
+      const wrap = document.getElementById("q-dots");
+      wrap.innerHTML = "";
+      state.questions.forEach(function(q, i) {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "dot" + (state.answers[q.id] ? " answered" : "") + (i === state.idx ? " current" : "");
+        d.textContent = String(i + 1);
+        d.onclick = function() { state.idx = i; renderQuestion(); };
+        wrap.appendChild(d);
+      });
+    }
+
+    function renderQuestion() {
+      if (!state.questions.length) return;
+      const q = state.questions[state.idx];
+      const total = state.questions.length;
+      const done = state.questions.filter(function(item) { return !!state.answers[item.id]; }).length;
+      document.getElementById("answered-tag").textContent = done + " / " + total;
+      document.getElementById("prog-fill").style.width = ((done / total) * 100) + "%";
+
+      const meta = document.getElementById("q-meta");
+      meta.innerHTML = "";
+      ["Q" + (state.idx + 1) + " of " + total, q.category].forEach(function(txt) {
+        const s = document.createElement("span");
+        s.className = "badge";
+        s.textContent = txt;
+        meta.appendChild(s);
+      });
+
+      document.getElementById("q-text").textContent = q.question;
+
+      const optWrap = document.getElementById("q-options");
+      optWrap.innerHTML = "";
+      ["A", "B", "C", "D"].forEach(function(L) {
+        const lbl = document.createElement("label");
+        lbl.className = "opt" + (state.answers[q.id] === L ? " selected" : "");
+        const inp = document.createElement("input");
+        inp.type = "radio"; inp.name = "opt_" + q.id; inp.value = L;
+        inp.checked = (state.answers[q.id] === L);
+        inp.onchange = function() {
+          state.answers[q.id] = L;
+          saveDraftAnswers();
+          renderQuestion();
+        };
+        const span = document.createElement("span");
+        const st = document.createElement("strong");
+        st.textContent = L + ". ";
+        span.appendChild(st);
+        span.appendChild(document.createTextNode(q.options[L]));
+        lbl.appendChild(inp);
+        lbl.appendChild(span);
+        optWrap.appendChild(lbl);
+      });
+
+      document.getElementById("btn-prev").disabled = (state.idx === 0);
+      document.getElementById("btn-next").disabled = (state.idx === total - 1);
+      renderDots();
+    }
+
+    function moveQ(delta) {
+      const next = state.idx + delta;
+      if (next >= 0 && next < state.questions.length) {
+        state.idx = next;
+        renderQuestion();
+      }
+    }
+
+    async function handleSubmit(isAuto) {
+      if (!isAuto) {
+        const unanswered = state.questions.length - state.questions.filter(function(item) { return !!state.answers[item.id]; }).length;
+        if (unanswered > 0 && !confirm("You have " + unanswered + " unanswered question(s). Submit now?")) {
+          return;
+        }
+      }
+      setMsg("quiz-err", "");
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true; btn.textContent = isAuto ? "Time up, submitting..." : "Submitting...";
+      try {
+        const res = await rpc("submit_smm_quiz", {
+          p_attempt_id: state.attemptId,
+          p_roll_no: state.rollNo,
+          p_answers: state.answers
+        });
+        if (!res || !res.ok) {
+          setMsg("quiz-err", (res && res.error) ? res.error : "Submission failed.");
+          return;
+        }
+        if (state.timerHandle) clearInterval(state.timerHandle);
+        clearDraftAnswers(state.rollNo);
+        let msg = "Thank you, " + res.name + " (Roll No: " + res.roll_no + "). Your answers have been saved and graded.";
+        if (res.show_score) {
+          msg += " Score: " + res.score + " / " + res.out_of + " (" + res.pct + "%).";
+        }
+        document.getElementById("done-msg").textContent = msg;
+        showView("view-done");
+      } catch (err) {
+        setMsg("quiz-err", (err.message || "Network error.") + " Tap Submit again to retry.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Submit Final Quiz";
+      }
+    }
+
+    async function loadAdmin() {
+      const passInp = document.getElementById("inp-pass");
+      const key = passInp.value ? passInp.value : state.passkey;
+      state.passkey = key;
+      setMsg("admin-err", "");
+      setMsg("admin-notice", "");
+      const btn = document.getElementById("btn-admin-go");
+      if (btn) { btn.disabled = true; btn.textContent = "Verifying..."; }
+      try {
+        const res = await rpc("get_smm_quiz_results", { p_passkey: key });
+        if (!res || !res.ok) {
+          showView("view-admin-login");
+          setMsg("admin-err", (res && res.error) ? res.error : "Access denied.");
+          return;
+        }
+        state.adminData = res;
+        const s = res.summary;
+        document.getElementById("k-sub").textContent = s.submitted_count;
+        document.getElementById("k-prog").textContent = s.in_progress_count;
+        document.getElementById("k-avg").textContent = s.avg_score;
+        document.getElementById("k-med").textContent = s.median_score;
+        document.getElementById("k-hl").textContent = s.max_score + " / " + s.min_score;
+        document.getElementById("k-dur").textContent = formatDur(s.avg_duration_sec);
+
+        document.getElementById("admin-status-pill").textContent =
+          (s.quiz_open ? "OPEN" : "CLOSED") + " | Scores " + (s.show_score_to_student ? "Visible" : "Hidden");
+        document.getElementById("btn-toggle-open").textContent = s.quiz_open ? "Close Quiz" : "Re-open Quiz";
+        document.getElementById("btn-toggle-score").textContent = s.show_score_to_student ? "Hide Scores" : "Show Scores";
+
+        renderAdminStudents();
+        renderAdminCategories();
+        renderAdminQuestions();
+        showView("view-admin-data");
+      } catch (err) {
+        showView("view-admin-login");
+        setMsg("admin-err", err.message || "Unable to fetch results.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Open Live Dashboard"; }
+      }
+    }
+
+    function renderAdminStudents() {
+      const tbody = document.getElementById("admin-tbody");
+      tbody.innerHTML = "";
+      const rows = (state.adminData && state.adminData.students) || [];
+      const q = (document.getElementById("inp-search").value || "").trim().toLowerCase();
+      rows.filter(function(r) {
+        return !q || r.name.toLowerCase().includes(q) || r.roll_no.toLowerCase().includes(q);
+      }).forEach(function(r, i) {
+        const tr = document.createElement("tr");
+        [
+          String(i + 1), r.name, r.roll_no, r.status,
+          r.status === "Submitted" ? (r.score + "/" + r.out_of) : "-",
+          r.status === "Submitted" ? (r.pct + "%") : "-",
+          formatDur(r.duration_sec)
+        ].forEach(function(txt) {
+          const td = document.createElement("td");
+          td.textContent = txt;
+          tr.appendChild(td);
+        });
+        const actTd = document.createElement("td");
+        const rst = document.createElement("button");
+        rst.type = "button"; rst.className = "btn-sm danger"; rst.textContent = "Reset";
+        rst.onclick = function() { resetStudent(r.roll_no, r.name); };
+        actTd.appendChild(rst);
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAdminCategories() {
+      const wrap = document.getElementById("cat-bars");
+      wrap.innerHTML = "";
+      const cats = (state.adminData && state.adminData.category_accuracy) || [];
+      if (!cats.length) { wrap.textContent = "No submitted attempts yet."; return; }
+      cats.forEach(function(c) {
+        const row = document.createElement("div"); row.className = "bar-row";
+        const hdr = document.createElement("div"); hdr.className = "bar-hdr";
+        const nm = document.createElement("strong"); nm.textContent = c.category;
+        const val = document.createElement("span");
+        val.textContent = (c.accuracy_pct || 0) + "% (" + c.correct + "/" + c.total + ")";
+        hdr.appendChild(nm); hdr.appendChild(val);
+        const trk = document.createElement("div"); trk.className = "bar-track";
+        const fl = document.createElement("div");
+        fl.className = "bar-fill" + ((c.accuracy_pct || 0) < 60 ? " low" : "");
+        fl.style.width = Math.min(100, Math.max(0, Number(c.accuracy_pct || 0))) + "%";
+        trk.appendChild(fl);
+        row.appendChild(hdr); row.appendChild(trk);
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderAdminQuestions() {
+      const tbody = document.getElementById("qstats-tbody");
+      tbody.innerHTML = "";
+      ((state.adminData && state.adminData.question_stats) || []).forEach(function(item) {
+        const tr = document.createElement("tr");
+        [item.id, item.category, item.question, (item.accuracy_pct || 0) + "% (" + item.times_correct + "/" + item.times_served + ")"].forEach(function(v) {
+          const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function switchAdminTab(tab) {
+      ["students", "cats", "qs"].forEach(function(t) {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("tb-" + t).classList.toggle("active", t === tab);
+      });
+    }
+
+    async function toggleSetting(which) {
+      if (!state.adminData) return;
+      const s = state.adminData.summary;
+      const newOpen = (which === "open") ? !s.quiz_open : s.quiz_open;
+      const newShow = (which === "score") ? !s.show_score_to_student : s.show_score_to_student;
+      try {
+        const res = await rpc("toggle_smm_quiz_setting", {
+          p_passkey: state.passkey, p_quiz_open: newOpen, p_show_score: newShow
+        });
+        if (!res || !res.ok) { setMsg("admin-notice", res.error || "Update failed."); return; }
+        await loadAdmin();
+        setMsg("admin-notice", "Settings updated live.");
+      } catch (err) { setMsg("admin-notice", err.message || "Update failed."); }
+    }
+
+    async function resetStudent(rollNo, name) {
+      if (!confirm("Delete attempt for " + name + " (" + rollNo + ")?")) return;
+      try {
+        const res = await rpc("reset_smm_student_attempt", { p_passkey: state.passkey, p_roll_no: rollNo });
+        if (!res || !res.ok) { setMsg("admin-notice", res.error || "Reset failed."); return; }
+        await loadAdmin();
+        setMsg("admin-notice", "Cleared attempt for " + rollNo + ".");
+      } catch (err) { setMsg("admin-notice", err.message || "Reset failed."); }
+    }
+
+    function copyStudentLink() {
+      const url = window.location.origin + window.location.pathname;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function() {
+          setMsg("admin-notice", "Copied student link: " + url);
+        }).catch(function() { setMsg("admin-notice", "Student link: " + url); });
+      } else { setMsg("admin-notice", "Student link: " + url); }
+    }
+
+    function csvCell(v) {
+      let s = String(v === null || v === undefined ? "" : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function exportCSV() {
+      const rows = (state.adminData && state.adminData.students) || [];
+      if (!rows.length) { setMsg("admin-notice", "No rows to export yet."); return; }
+      const hdr = ["Name", "Roll_No", "Status", "Score", "Out_Of", "Percentage", "Duration_Sec", "Started_At", "Submitted_At", "Category_Breakdown"];
+      const lines = [hdr.map(csvCell).join(",")];
+      rows.forEach(function(r) {
+        const cb = r.category_breakdown ? Object.keys(r.category_breakdown).sort().map(function(k) {
+          return k + ": " + r.category_breakdown[k].ok + "/" + r.category_breakdown[k].tot;
+        }).join(" | ") : "";
+        lines.push([r.name, r.roll_no, r.status, r.score, r.out_of, r.pct, r.duration_sec, r.started_at, r.submitted_at, cb].map(csvCell).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "smm_quiz_results_v3.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+  </script>
+</body>
+</html>
